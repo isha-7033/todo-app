@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>To-Do</title>
+<style>
+  body{margin:0 auto;max-width:480px;padding:24px 16px;font-family:Tahoma,sans-serif;background:#fdf6d8;color:#33290a}
+  form{display:flex;gap:8px}
+  input,button{font:inherit;padding:10px;border:1px solid #b9a44c;border-radius:6px}
+  #title{flex:1;min-width:0}
+  ul{list-style:none;padding:0}
+  li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #b9a44c}
+  span{flex:1}
+  .done{text-decoration:line-through;opacity:.6}
+</style>
+</head>
+<body>
+<h1>To-Do</h1>
+<form id="form">
+  <input id="title" placeholder="What needs doing?" aria-label="New to-do" required>
+  <button>Add</button>
+</form>
+<ul id="list"></ul>
+<script>
+const list = document.getElementById('list'), title = document.getElementById('title');
+
+async function call(url, method, body) {
+  await fetch(url, {method, headers: {'Content-Type': 'application/json'}, body});
+  load();
+}
+
+async function load() {
+  const todos = await (await fetch('/api/todos')).json();
+  list.replaceChildren(...todos.map(t => {
+    const li = document.createElement('li'), box = document.createElement('input'),
+          text = document.createElement('span'), del = document.createElement('button');
+    box.type = 'checkbox';
+    box.checked = t.done;
+    box.onchange = () => call(`/api/todos/${t.id}/toggle`, 'PATCH');
+    text.textContent = t.title;
+    if (t.done) text.className = 'done';
+    del.textContent = 'Delete';
+    del.onclick = () => call('/api/todos/' + t.id, 'DELETE');
+    li.append(box, text, del);
+    return li;
+  }));
+}
+
+document.getElementById('form').onsubmit = e => {
+  e.preventDefault();
+  call('/api/todos', 'POST', JSON.stringify({title: title.value}));
+  title.value = '';
+};
+load();
+</script>
+</body>
+</html>
